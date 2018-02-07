@@ -1,0 +1,140 @@
+Bills Score Components
+======================
+
+The bills scoring model maps a score to the history of a customer’s
+payment transactions for a certain biller. There are two models, one for
+monthly payments and another for quarterly payments, but the logic of
+the two are the same. Similar to the top-up model, the bills model is
+based on RFC analysis.
+
+1.  **Recency (R).** Has the customer transacted in the last 6 mos? last
+    12 mos? last 24 mos?
+
+2.  **Frequency (F).** What is the duration between successive payments?
+
+3.  **Consistency (C).** Does the customer’s payment cycle have large
+    variation?
+
+R/F/C are each scored on a 100-point scale. Details for the
+computation and interpretation will be discussed in Section 2. Once
+R/F/C are calculated, the bills score B can be obtained as a
+weighted sum of these values:
+
+B = w<sub>R</sub> R + w<sub>F</sub> F + w<sub>C</sub> C
+
+In all that follows, we assume that w<sub>R</sub> = w<sub>F</sub> = w<sub>C</sub> = 1/3. These
+weights can be changed later on if we want to put bias to a certain
+component.
+
+We do not include M (Monetary) in the bills model since payment
+amounts vary greatly among different billers and accounts, and our
+methodology would unfairly give a higher score to those with large
+bills. For example, for telecom services and utilities, a large bill
+corresponds to high usage, but this shouldn’t necessarily translate into
+an improvement in the bills score.
+
+Methodology
+===========
+
+General Idea
+------------
+
+To score the bills payment behavior of a customer, we look at his
+payment history and compute
+
+R<sub>raw</sub>/F<sub>raw</sub>/C<sub>raw</sub>.
+
+These three features encode R/F/C information. The top-up score is
+calculated by comparing R<sub>raw</sub>/F<sub>raw</sub>/C<sub>raw</sub> with the empirical
+(sample) distributions of R<sub>raw</sub>/F<sub>raw</sub>/C<sub>raw</sub> obtained from past
+customer data.
+
+R<sub>raw</sub>/F<sub>raw</sub>/C<sub>raw</sub> features from bills payment time series
+-----------------------------------------------------------------
+
+Fix a customer and biller. Let I = {i<sup>k</sup>} be the sequence of dates
+wherein the customer paid a bill. (Note that dates are measured up to
+the day.)
+
+Then:
+
+R<sub>raw</sub><sup>M</sup> = (1/2) (1/6) (NT15L6) + (1/3) (1/12) (NT15) + (1/6) (1/24) (NT1415)
+
+R<sub>raw</sub><sup>Q</sup> = (2/3) (1/4) (NT15) + (1/3) (1/8) (NT1415)
+
+F<sub>raw</sub><sup>M</sup> = -[mean(i<sub>k</sub> - i<sub>k-1</sub> | i<sub>k</sub> in I) - 30]
+
+F<sub>raw</sub><sup>Q</sup> = -[mean(i<sub>k</sub> - i<sub>k-1</sub> | i<sub>k</sub> in I) - 90]
+
+C<sub>raw</sub> = -std(i<sub>k</sub> - i<sub>k-1</sub> | i<sub>k</sub> in I)
+
+where superscript M and Q refer to the monthly and quarterly model,
+respectively, and NT15L6, NT15 and NT1415 are the number of
+transactions in the last six months, last year and last two years.
+R<sub>raw</sub> is a metric which measures how recent the customer transacts;
+it weighs recent transactions more heavily than older ones.
+
+We put a minus sign in front of F<sub>raw</sub> and C<sub>raw</sub> because smaller
+intervals and smaller variance between successive payment dates should
+correspond to higher F and C, respectively.
+
+Empirical Distributions for R<sub>raw</sub>/F<sub>raw</sub>/C<sub>raw</sub> Features
+--------------------------------------------------------------
+
+Two years worth of payments for four billers were provided by Bayad
+Center. This dataset was used to build empirical distributions for
+R<sub>raw</sub>/F<sub>raw</sub>/C<sub>raw</sub> features. For the monthly payments, three
+billers were provided (Primewater, Maynilad, Globe). For the quarterly
+payments, one biller (Philhealth) was provided.
+
+For each biller, two csv files were given, the first corresponding to
+2014 data, and the second to 2015 data. The two csv files were joined
+and grouped according to account number. Accounts with less than three
+transactions over the two-year period were removed since we need at
+least 3 transactions to measure C<sub>raw</sub>. A summary of the data set is
+provided in the BillsPaymentSummary pdf file.
+
+For each biller, we sweep through the transaction history of each
+account and calculate R<sub>raw</sub>/F<sub>raw</sub>/C<sub>raw</sub> features. Doing this procedure, we arrive at four sets of R<sub>raw</sub>/F<sub>raw</sub>/C<sub>raw</sub> distributions (one for each biller). Call the
+resulting empirical distribution functions P<sub>R</sub><sup>B</sup> / P<sub>F</sub><sup>B</sup> / P<sub>C</sub><sup>B</sup> where B in {Philhealth, Maynilad, Globe, Primewater}.
+
+For the monthly model, we set as our empirical distribution
+P<sup>M</sup> = P<sup>Globe</sup> ∪ P<sup>Maynilad</sup> ∪ P<sup>Primewater}</sup>. For the
+quarterly model, P<sup>Q</sup> = P<sup>Philhealth</sup>.
+
+Scoring Model
+-------------
+
+Given a customer’s raw features R<sub>raw</sub>/F<sub>raw</sub>/C<sub>raw</sub>, we can obtain
+R/F/C scores by comparing his raw scores to the P<sup>Q</sup> or P<sup>M</sup>
+distributions (the first if it’s a quarterly bill and the second if it’s
+a monthly bill). Let Φ<sub>X</sub>(d) = P<sub>X</sub>(x ≤ d) be the cumulative
+distribution function for feature X in {R, F, C}. Then,
+
+R = Φ<sub>R</sub><sup>-1</sup>(R<sub>raw</sub>)
+
+F = Φ<sub>F</sub><sup>-1</sup>(F<sub>raw</sub>)
+
+C = Φ<sub>C</sub><sup>-1</sup>(C<sub>raw</sub>)
+
+where Φ<sup>-1</sup> is the inverse CDF. Since the inverse CDF is bounded
+in [0,1], we can just multiply by 100 to get the corresponding
+100-point score.
+
+Finally, the bills score B can be obtained using B = w<sub>R</sub> R + w<sub>F</sub> F + w<sub>C</sub> C.
+
+Interpretation
+--------------
+
+The score is interpreted the same way as the top-up score, i.e. as a
+percentile wrt historical data. However, we do not take into account the
+monetary component in the score.
+
+Caveats
+-------
+
+1.  We are implicitly assuming that the sample distributions adequately
+    represent the whole population.
+
+2.  The model is a profiling model, not a prediction model. We are
+    simply scoring the bills payment behavior of a customer.
