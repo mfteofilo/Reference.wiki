@@ -2,3 +2,4 @@ Getting started with TESTTTTTTTTTT PLAAAAAAAAAAAAAAANNNNNN
 
 ### Table and Contents
 1. link:https://github.com/mfteofilo/Reference/wiki/What-is-Test-Plan[What is Test Plan]
+2. link:https://github.com/mfteofilo/Reference/wiki/STEPS-TO-CREATE-TEST-PLAN[Steps to create Test Plan]
