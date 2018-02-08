@@ -43,4 +43,6 @@ After receiving the borrower’s personal contact information, the partner lende
 
  
 
-If the loan is not approved, KayaCredit will inform the borrower that the loan application was not approved.  If the loan is approved, KayaCredit will get a percentage of the approved loan as its fees. Partner lender/ KayaCredit will inform the lender that the loan is approved and instructions are given to the borrower on where they can claim the loan. Borrowers can claim the loan either through the branches of the lender (or later on via Bayad Center branches and partners or Ayannah’s partners). 
+If the loan is not approved, KayaCredit will inform the borrower that the loan application was not approved.  If the loan is approved, KayaCredit will get a percentage of the approved loan as its fees. Partner lender/ KayaCredit will inform the lender that the loan is approved and instructions are given to the borrower on where they can claim the loan. Borrowers can claim the loan either through the branches of the lender (or later on via Bayad Center branches and partners or Ayannah’s partners).
+
+ 
